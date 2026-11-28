@@ -1,0 +1,33 @@
+# Sobe o banco e a API:   docker compose up --build
+# Só o banco (para rodar a API pela IDE):   docker compose up db
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DB_NAME:-skyita}
+      POSTGRES_USER: ${DB_USER:-skyita}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-skyita}
+    ports:
+      - "5432:5432"
+    volumes:
+      - skyita-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-skyita} -d ${DB_NAME:-skyita}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-skyita}
+      DB_USER: ${DB_USER:-skyita}
+      DB_PASSWORD: ${DB_PASSWORD:-skyita}
+    ports:
+      - "8080:8080"
+
+volumes:
+  skyita-db:
